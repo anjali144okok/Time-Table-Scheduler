@@ -1,0 +1,69 @@
+
+CREATE TABLE teachers (
+    teacher_id INT AUTO_INCREMENT PRIMARY KEY,
+    teacher_name VARCHAR(255) NOT NULL
+);
+
+CREATE TABLE subjects (
+    subject_id INT AUTO_INCREMENT PRIMARY KEY,
+    subject_name VARCHAR(255) NOT NULL
+);
+
+CREATE TABLE branches (
+    branch_id INT AUTO_INCREMENT PRIMARY KEY,
+    branch_name VARCHAR(255) NOT NULL
+);
+
+CREATE TABLE sections (
+    section_id INT AUTO_INCREMENT PRIMARY KEY,
+    section_name VARCHAR(255) NOT NULL,
+    branch_id INT,
+    FOREIGN KEY (branch_id) REFERENCES branches(branch_id)
+);
+SELECT*from teachers;
+CREATE TABLE timetable (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    section_id INT,
+    day VARCHAR(50),
+    time_slot VARCHAR(50),
+    teacher_id INT,
+    subject_id INT,
+    FOREIGN KEY (section_id) REFERENCES sections(section_id),
+    FOREIGN KEY (teacher_id) REFERENCES teachers(teacher_id),
+    FOREIGN KEY (subject_id) REFERENCES subjects(subject_id)
+);
+CREATE TABLE time_slots (
+    time_slot_id INT AUTO_INCREMENT PRIMARY KEY,
+    time_slot VARCHAR(50) NOT NULL
+);
+
+CREATE TABLE timetable_slots (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    day VARCHAR(20) NOT NULL,
+    time_slot VARCHAR(20) NOT NULL,
+    subject VARCHAR(100),
+    teacher VARCHAR(100)
+);
+show TABLES;
+DROP TABLE IF EXISTS subjects;
+ALTER TABLE timetable_slots
+ADD COLUMN section_id INT,
+ADD FOREIGN KEY (section_id) REFERENCES sections(section_id);
+ALTER TABLE sections ADD COLUMN year_id INT;
+CREATE TABLE years (
+    year_id INT AUTO_INCREMENT PRIMARY KEY,
+    year_name VARCHAR(100) NOT NULL
+);
+ALTER TABLE timetable_slots
+ADD COLUMN branch_id INT,
+ADD COLUMN year_id INT;
+ALTER TABLE timetable_slots
+ADD CONSTRAINT fk_branch
+FOREIGN KEY (branch_id) REFERENCES branches(branch_id),
+ADD CONSTRAINT fk_year
+FOREIGN KEY (year_id) REFERENCES years(year_id);
+-- Add sample branches
+INSERT INTO branches (branch_name) VALUES ('CSE'), ('AIML'), ('DS');
+
+-- Add sample years
+INSERT INTO years (year_name) VALUES ('First Year'), ('Second Year'), ('Third Year'), ('Fourth Year');

@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Timetable Management System</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <script src="https://code.jquery.com/jquery-3.5.1.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body>
+<div class="container mt-4">
+    <h2 class="text-center">Timetable Management System</h2>
+
+    <!-- Dropdown Filters -->
+    <form method="GET" action="/">
+        <div class="row mb-3">
+            <div class="col-md-3">
+                <label for="branch">Branch</label>
+                <select name="branch_id" id="branch" class="form-control" onchange="this.form.submit()">
+                    <option value="">Select Branch</option>
+                    {% for branch in branches %}
+                        <option value="{{ branch.branch_id }}" {% if branch.branch_id|string == selected_branch_id %}selected{% endif %}>
+                            {{ branch.branch_name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="year">Year</label>
+                <select name="year_id" id="year" class="form-control" onchange="this.form.submit()">
+                    <option value="">Select Year</option>
+                    {% for year in years %}
+                        <option value="{{ year.year_id }}" {% if year.year_id|string == selected_year_id %}selected{% endif %}>
+                            {{ year.year_name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="section">Section</label>
+                <select name="section_id" id="section" class="form-control" onchange="this.form.submit()">
+                    <option value="">Select Section</option>
+                    {% for section in sections %}
+                        <option value="{{ section.section_id }}" {% if section.section_id|string == selected_section_id %}selected{% endif %}>
+                            {{ section.section_name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+    </form>
+
+    {% if selected_section_id %}
+    <!-- Timetable Display -->
+    <div>
+        <h4>Timetable</h4>
+        <table class="table table-bordered text-center">
+            <thead>
+                <tr>
+                    <th>Day/Time</th>
+                    {% for time in times %}
+                        <th>{{ time }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for day in days %}
+                <tr>
+                    <th>{{ day }}</th>
+                    {% for time in times %}
+                    <td data-day="{{ day }}" data-time="{{ time }}" class="timetable-slot" onclick="editSlot(this)">
+                        {% set slot = slots | selectattr('day', 'equalto', day) | selectattr('time_slot', 'equalto', time) | first %}
+                        {% if slot %}
+                            <div>{{ slot.subject }}<br><small>{{ slot.teacher }}</small></div>
+                        {% else %}
+                            <div></div>
+                        {% endif %}
+                    </td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Save Timetable as Image -->
+    <button id="download-timetable" class="btn btn-success mt-3">Save Timetable as Image</button>
+    {% endif %}
+
+    <!-- Manage Teachers and Subjects -->
+    <div class="mt-4">
+        <h4>Manage Teachers and Subjects</h4>
+        <button class="btn btn-primary" data-toggle="modal" data-target="#addTeacherModal">Add New Teacher</button>
+        <button class="btn btn-secondary" data-toggle="modal" data-target="#addSubjectModal">Add New Subject</button>
+    </div>
+
+    <!-- Modal for Adding New Teacher -->
+    <div class="modal fade" id="addTeacherModal" tabindex="-1" role="dialog">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add New Teacher</h5>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <form method="POST" action="{{ url_for('add_teacher') }}">
+                    <div class="modal-body">
+                        <label for="teacher_name">Teacher Name</label>
+                        <input type="text" class="form-control" name="teacher_name" required>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="submit" class="btn btn-primary">Add Teacher</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Adding New Subject -->
+    <div class="modal fade" id="addSubjectModal" tabindex="-1" role="dialog">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add New Subject</h5>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <form method="POST" action="{{ url_for('add_subject') }}">
+                    <div class="modal-body">
+                        <label for="subject_name">Subject Name</label>
+                        <input type="text" class="form-control" name="subject_name" required>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="submit" class="btn btn-secondary">Add Subject</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Slot Edit Modal -->
+<div class="modal fade" id="editSlotModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Slot</h5>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="slotForm">
+                    <label for="subject">Subject</label>
+                    <select id="subject" class="form-control">
+                        {% for subject in subjects %}
+                            <option value="{{ subject.subject_name }}">{{ subject.subject_name }}</option>
+                        {% endfor %}
+                    </select>
+                    <label for="teacher">Teacher</label>
+                    <select id="teacher" class="form-control">
+                        {% for teacher in teachers %}
+                            <option value="{{ teacher.teacher_name }}">{{ teacher.teacher_name }}</option>
+                        {% endfor %}
+                    </select>
+
+                    <!-- Hidden fields to store day, time, and section_id -->
+                    <input type="hidden" id="slot-day">
+                    <input type="hidden" id="slot-time">
+                    <input type="hidden" id="slot-section-id">
+
+                    <button type="button" class="btn btn-primary mt-2" onclick="saveSlot()">Save</button>
+                    <button type="button" class="btn btn-primary mt-2" onclick="clearSlot()">Clear Slot</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let selectedSlot = null;
+
+    function editSlot(cell) {
+        selectedSlot = cell;
+        const day = selectedSlot.dataset.day;
+        const time = selectedSlot.dataset.time;
+        const sectionId = '{{ selected_section_id }}';  // Use selected_section_id
+
+        // Populate hidden fields in the modal
+        document.getElementById('slot-day').value = day;
+        document.getElementById('slot-time').value = time;
+        document.getElementById('slot-section-id').value = sectionId;
+
+        $('#editSlotModal').modal('show');
+    }
+
+    function saveSlot() {
+        const subject = $('#subject').val();
+        const teacher = $('#teacher').val();
+        const day = document.getElementById('slot-day').value;
+        const time = document.getElementById('slot-time').value;
+        const sectionId = document.getElementById('slot-section-id').value;
+
+        $.ajax({
+            url: "{{ url_for('save_slot') }}",
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ day, time, subject, teacher, section_id: sectionId }),
+            success: function(response) {
+                if (response.success) {
+                    selectedSlot.innerHTML = `<div>${subject}<br><small>${teacher}</small></div>`;
+                    $('#editSlotModal').modal('hide');
+                } else {
+                    alert(response.message);
+                }
+            }
+        });
+    }
+
+    function clearSlot() {
+        const day = document.getElementById('slot-day').value;
+        const time = document.getElementById('slot-time').value;
+        const sectionId = document.getElementById('slot-section-id').value;
+
+        $.ajax({
+            url: '/clear_slot',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                day: day,
+                time: time,
+                section_id: sectionId
+            }),
+            success: function(response) {
+                if (response.success) {
+                    
+                    location.reload();  // Reload the page to update the timetable
+                } else {
+                    
+                }
+            }
+        });
+    }
+
+    document.getElementById('download-timetable').addEventListener('click', function() {
+        // Select the timetable table
+        const timetable = document.querySelector('.table');
+
+        // Use html2canvas to render the table as an image
+        html2canvas(timetable, { scale: 2 }).then(function(canvas) {
+            const link = document.createElement('a');
+            link.download = 'timetable.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        });
+    });
+</script>
+
+<script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+
+</body>
+</html>
